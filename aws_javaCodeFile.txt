@@ -1,0 +1,34 @@
+import java.util.Arrays;
+import software.amazon.awssdk.services.ec2.ec2Client;
+import software.amazon.awssdk.services.ec2.model.*;
+
+CreateSecurityGroupRequest.builder()
+                .groupName("launch-wizard-1")
+                .description("launch-wizard-1 created 2026-01-18T10:22:22.494Z")
+                .vpcId("vpc-06976a4cdabfdf26b")
+                .build();
+
+ec2Client.createSecurityGroup(request);
+
+AuthorizeSecurityGroupIngressRequest.builder()
+                .groupId("sg-preview-1")
+                .ipPermissions(Arrays.asList(ipProtocol("tcp").fromPort(22).toPort(22).ipRanges(Arrays.asList(cidrIp("137.59.67.150/32").description("LogMonitorApp"))), ipProtocol("tcp").fromPort(8080).toPort(8080).ipRanges(Arrays.asList(cidrIp("0.0.0.0/0").description("Spring boot with aws app for live logger app")))))
+                .build();
+
+ec2Client.authorizeSecurityGroupIngress(request);
+
+RunInstancesRequest.builder()
+                .maxCount(1)
+                .minCount(1)
+                .imageId("ami-087d1c9a513324697")
+                .instanceType("t2.micro")
+                .keyName("log-monitor-key")
+                .ebsOptimized(false)
+                .networkInterfaces(Arrays.asList(associatePublicIpAddress(true).deviceIndex(0).groups(Arrays.asList("sg-preview-1"))))
+                .creditSpecification(cpuCredits("standard"))
+                .tagSpecifications(Arrays.asList(resourceType("instance").tags(Arrays.asList(key("Name").value("log-monitor-server")))))
+                .metadataOptions(httpEndpoint("enabled").httpPutResponseHopLimit(2).httpTokens("required"))
+                .privateDnsNameOptions(hostnameType("ip-name").enableResourceNameDnsARecord(true).enableResourceNameDnsAAAARecord(false))
+                .build();
+
+ec2Client.runInstances(request);
